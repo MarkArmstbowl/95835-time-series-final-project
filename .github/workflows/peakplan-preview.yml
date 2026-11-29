@@ -1,0 +1,52 @@
+name: PeakPlan branch preview
+
+on:
+  push:
+    branches: [feat/web-prototype]
+    paths:
+      - 'app/**'
+      - 'outputs/forecasts/candidate_forecasts.csv'
+      - 'outputs/forecasts/final_forecasts.csv'
+      - 'outputs/evaluation/app_accuracy.csv'
+      - '.github/workflows/peakplan-preview.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: peakplan-pages-preview
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: app/dist
+          retention-days: 1
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - name: Publish demo
+        id: publish
+        uses: actions/deploy-pages@v4
