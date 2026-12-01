@@ -8,6 +8,8 @@ export const files = {
   candidates: 'outputs/forecasts/candidate_forecasts.csv',
   final: 'outputs/forecasts/final_forecasts.csv',
   accuracy: 'outputs/evaluation/app_accuracy.csv',
+  history: 'data/processed/monthly_targets.csv',
+  backtests: 'outputs/evaluation/backtest_predictions.csv',
 };
 
 function requireValue(ok, message) {
@@ -45,7 +47,7 @@ function identity(row) {
     'missing model or training window',
   );
 }
-function readForecast(row, origin) {
+function forecastValues(row, origin) {
   identity(row);
   const occupancy = row.metric === 'occupancy';
   requireValue(row.unit === (occupancy ? 'fraction' : 'USD'), 'unexpected forecast unit');
@@ -58,17 +60,18 @@ function readForecast(row, origin) {
   requireValue(horizon === ordinal(month) - ordinal(origin), 'horizon and forecast month disagree');
   const level = number(row, 'interval_level', 0, 1);
   requireValue(level > 0 && level < 1, 'invalid interval level');
-  if (occupancy)
+  return { value, lower, upper, level };
+}
+function readForecast(row, origin) {
+  const values = forecastValues(row, origin);
+  if (row.metric === 'occupancy')
     requireValue(
       ['busy', 'normal', 'slow'].includes(row.demand_band),
       'unrecognized occupancy band',
     );
   return {
-    value,
-    lower,
-    upper,
-    level,
-    lastYear: number(row, 'last_year_actual', 0, max),
+    ...values,
+    lastYear: number(row, 'last_year_actual', 0, row.metric === 'occupancy' ? 1 : Infinity),
     model: row.model,
     window: row.training_window,
   };
@@ -138,6 +141,127 @@ function readScores(rows, markets, origin) {
   return grouped;
 }
 
+function readHistory(rows, cutoff) {
+  const history = Object.fromEntries(regions.map((region) => [region, []]));
+  if (rows === null) return history;
+  for (const row of rows) {
+    requireValue(regions.includes(row.region), 'unknown observation market');
+    const month = dateKey(row.month);
+    if (month > cutoff) continue;
+    history[row.region].push({
+      month,
+      occupancy: number(row, 'occupancy', 0, 1),
+      adr: number(row, 'adr', 0),
+    });
+  }
+  for (const region of regions) {
+    const points = history[region].sort((a, b) => a.month.localeCompare(b.month));
+    requireValue(
+      points.at(-1)?.month === cutoff,
+      'missing forecast cutoff in ' + region + ' history',
+    );
+    for (let i = 1; i < points.length; i++) {
+      requireValue(
+        ordinal(points[i].month) - ordinal(points[i - 1].month) === 1,
+        'duplicate or missing observed month in ' + region,
+      );
+    }
+  }
+  return history;
+}
+
+function seriesKey(region, metric, model, window) {
+  return JSON.stringify([region, metric, model, window]);
+}
+
+function indexBacktests(rows, cutoff, history) {
+  const observations = Object.fromEntries(
+    regions.map((region) => [
+      region,
+      new Map(history[region].map((point) => [ordinal(point.month), point])),
+    ]),
+  );
+  // Origins stay in the key because adjacent 12-month test windows overlap.
+  const series = new Map();
+  for (const row of rows) {
+    const origin = dateKey(row.origin);
+    const month = dateKey(row.month);
+    const { value, lower, upper, level } = forecastValues(row, origin);
+    requireValue(month <= cutoff && dateKey(row.train_start) <= origin, 'invalid backtest dates');
+    const actual = number(row, 'actual', 0, row.metric === 'occupancy' ? 1 : Infinity);
+    const observed = observations[row.region];
+    if (observed.size) {
+      requireValue(
+        observed.get(ordinal(month))?.[row.metric] === actual,
+        'backtest actual disagrees with market history',
+      );
+      if (row.model === 'seasonal_naive') {
+        requireValue(
+          observed.get(ordinal(month) - 12)?.[row.metric] === value,
+          'same-month-last-year benchmark disagrees with market history',
+        );
+      }
+    }
+    const key = seriesKey(row.region, row.metric, row.model, row.training_window);
+    if (!series.has(key)) series.set(key, new Map());
+    const run = series.get(key);
+    const stamp = origin + '/' + month;
+    requireValue(!run.has(stamp), 'duplicate backtest forecast at ' + stamp);
+    run.set(stamp, { origin, month, actual, value, lower, upper, level });
+  }
+  return series;
+}
+
+function readBacktests(rows, markets, cutoff, history, scores) {
+  const series = indexBacktests(rows, cutoff, history);
+  const grouped = Object.fromEntries(regions.map((region) => [region, {}]));
+  for (const region of regions) {
+    for (const metric of metrics) {
+      const target = markets[region][0][metric];
+      const selected = series.get(seriesKey(region, metric, target.model, target.window));
+      const benchmark =
+        series.get(seriesKey(region, metric, 'seasonal_naive', target.window)) ??
+        series.get(seriesKey(region, metric, 'seasonal_naive', 'all_history'));
+      requireValue(
+        selected?.size && benchmark?.size,
+        'missing selected or benchmark backtest series',
+      );
+      const byOrigin = new Map();
+      for (const [stamp, point] of selected) {
+        const { origin, month, actual, value, lower, upper, level } = point;
+        const reference = benchmark.get(stamp);
+        requireValue(reference?.actual === actual, 'missing or mismatched benchmark at ' + stamp);
+        requireValue(
+          level === target.level,
+          'backtest and final forecast interval levels disagree',
+        );
+        if (!byOrigin.has(origin)) byOrigin.set(origin, []);
+        byOrigin
+          .get(origin)
+          .push({ month, actual, value, lower, upper, baseline: reference.value });
+      }
+      const folds = [...byOrigin.keys()].sort().map((origin) => {
+        const points = byOrigin.get(origin).sort((a, b) => a.month.localeCompare(b.month));
+        requireValue(points.length === markets[region].length, 'incomplete backtest at ' + origin);
+        return { origin, points };
+      });
+      requireValue(selected.size === benchmark.size, 'incomplete backtest coverage across cutoffs');
+      const score = scores?.[region][metric];
+      if (score) {
+        requireValue(
+          folds.length === score.origins &&
+            selected.size === score.count &&
+            folds[0].points[0].month === score.start &&
+            folds.at(-1).points.at(-1).month === score.end,
+          'backtest periods disagree with accuracy summary',
+        );
+      }
+      grouped[region][metric] = folds;
+    }
+  }
+  return grouped;
+}
+
 export function loadMarketData(root) {
   const read = (key) =>
     csvParse(readFileSync(resolve(root, files[key]), 'utf8').replace(/^\uFEFF/, ''));
@@ -161,5 +285,13 @@ export function loadMarketData(root) {
     final && existsSync(resolve(root, files.accuracy))
       ? readScores(read('accuracy'), markets, origin)
       : null;
-  return { final, origin, markets, accuracy };
+  const history = readHistory(
+    existsSync(resolve(root, files.history)) ? read('history') : null,
+    origin,
+  );
+  const backtests =
+    final && existsSync(resolve(root, files.backtests))
+      ? readBacktests(read('backtests'), markets, origin, history, accuracy)
+      : null;
+  return { final, origin, markets, accuracy, history, backtests };
 }

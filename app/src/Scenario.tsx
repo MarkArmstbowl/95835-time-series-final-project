@@ -96,6 +96,32 @@ export function Scenario({ month, months, index, select, market }: Props) {
             />
           </label>
         </div>
+        <div
+          className="scenario-presets"
+          role="group"
+          aria-label="Use market occupancy assumptions"
+        >
+          {(
+            [
+              ['Lower bound', month.occupancy.lower],
+              ['Market forecast', month.occupancy.value],
+              ['Upper bound', month.occupancy.upper],
+            ] as const
+          ).map(([label, estimate]) => (
+            <button
+              key={label}
+              type="button"
+              aria-pressed={
+                occupancyText.trim() !== '' &&
+                Number(occupancyText) === Number((estimate * 100).toFixed(1))
+              }
+              onClick={() => edit('occupancy', (estimate * 100).toFixed(1))}
+            >
+              <span>{label}</span>
+              <strong>{percent(estimate)}</strong>
+            </button>
+          ))}
+        </div>
         <label className="field">
           Base nightly rate ($)
           <input
@@ -108,8 +134,8 @@ export function Scenario({ month, months, index, select, market }: Props) {
           />
         </label>
         <p className="helper">
-          Market reference for {dateLabel(month.month, 'short')}: {percent(month.occupancy.value)}{' '}
-          occupancy and {moneyExact(month.adr.value)} per night.
+          {market}’s forecast rate for {dateLabel(month.month, 'short')} is{' '}
+          {moneyExact(month.adr.value)} per night.
         </p>
         <div className="slider-label">
           <label htmlFor="rate-shift">Rate adjustment</label>
@@ -147,8 +173,11 @@ export function Scenario({ month, months, index, select, market }: Props) {
             <div className="total-label">Estimated room revenue</div>
             <div className="revenue">{money(revenue)}</div>
             <div className="result-change">
-              {revenue >= base ? '+' : '−'}
-              {money(Math.abs(revenue - base))} vs. base rate
+              {adjustment === 0
+                ? 'At the base nightly rate'
+                : (revenue >= base ? '+' : '−') +
+                  money(Math.abs(revenue - base)) +
+                  ' vs. base rate'}
             </div>
             <dl>
               <div>
@@ -158,6 +187,10 @@ export function Scenario({ month, months, index, select, market }: Props) {
               <div>
                 <dt>Occupied room nights</dt>
                 <dd>{Math.round(roomNights).toLocaleString('en-US')}</dd>
+              </div>
+              <div>
+                <dt>Assumed occupancy</dt>
+                <dd>{percent(occupancy)}</dd>
               </div>
               <div>
                 <dt>Revenue at base rate</dt>

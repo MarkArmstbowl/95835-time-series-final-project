@@ -8,7 +8,7 @@ Four historical backtests informed the model choices for all six market and indi
 
 | Task | Start here |
 | --- | --- |
-| Use the product demo | [Open the deployed demo](https://markarmstbowl.github.io/95835-time-series-final-project/) or [build the current checkout locally](app/README.md). The hosted page reflects the last successful deployment. |
+| Use the product demo | [Open the deployed demo](https://markarmstbowl.github.io/95835-time-series-final-project/) or [build the current checkout locally](app/README.md). The hosted page reflects the last successful Pages deployment. |
 | Prepare the pitch | [Results and interpretation](docs/forecast_results.md) · [All six models against the benchmark](outputs/figures/selected_vs_baseline.png) · [Downtown actuals and forecasts](outputs/figures/downtown_actual_vs_forecast.png) |
 | Look up a month or a market’s historical error | [Final monthly forecasts](outputs/forecasts/final_forecasts.csv) · [Accuracy by market and indicator](outputs/evaluation/app_accuracy.csv) |
 | Trace the source data or review the product design | [Data sources and units](data/README.md) · [Wireframe and design references](wireframe/README.md) |
@@ -41,7 +41,7 @@ py -3 -m venv .venv
 python -m pip install -r requirements.txt
 ```
 
-In VS Code, select this project's `.venv` as the notebook kernel. Notebooks 02 and 03 resolve their paths from the repository root or the `notebooks/` directory. The web app reads the exported CSVs and has its own [Node.js setup](app/README.md).
+In VS Code, select this project's `.venv` as the notebook kernel. Notebooks 02 and 03 resolve their paths from the repository root or the `notebooks/` directory. The web app reads observations and exported forecasts, scores and backtest rows. The app guide covers [local development and deployment from main](app/README.md).
 
 ## Repository layout
 

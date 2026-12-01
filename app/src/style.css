@@ -1221,3 +1221,68 @@ dd small {
     font-size: 13px;
   }
 }
+
+/* The interior pages leave more room above the fold for the decision or evidence. */
+.hero.hero-compact {
+  min-height: 144px;
+}
+.hero-compact .hero-copy {
+  padding-block: 21px;
+}
+.hero-compact h1 {
+  font-size: clamp(46px, 4.4vw, 65px);
+  margin-block: 5px 10px;
+}
+.hero-meta a:hover {
+  text-decoration-color: currentColor;
+}
+.scenario-presets {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+  margin-top: 11px;
+}
+.scenario-presets button {
+  display: grid;
+  align-content: center;
+  gap: 1px;
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #f6f7f2;
+  text-align: left;
+}
+.scenario-presets button[aria-pressed="true"],
+.scenario-presets button:hover {
+  border-color: #96ae95;
+  background: #eaf1e3;
+}
+.scenario-presets span,
+.ask-caption {
+  color: var(--muted);
+  font-size: 12px;
+}
+.scenario-presets strong {
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.ask-stat {
+  margin-top: 24px;
+  font: 400 clamp(50px, 5.5vw, 80px) / 1 var(--serif);
+  letter-spacing: -0.035em;
+}
+.ask-caption {
+  margin-top: 4px;
+}
+.ask-layout .answer .answer-body {
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+@media (max-width: 760px) {
+  .hero.hero-compact {
+    min-height: 126px;
+  }
+  .hero-compact .hero-copy {
+    padding-block: 17px;
+  }
+}

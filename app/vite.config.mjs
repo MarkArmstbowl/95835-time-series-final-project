@@ -8,7 +8,7 @@ import { files, loadMarketData } from './build-tools/market-data.mjs';
 const root = fileURLToPath(new URL('../', import.meta.url));
 const watched = Object.values(files).map((file) => resolve(root, file));
 const moduleId = 'virtual:peakplan-data';
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   base: './',
   plugins: [
     {
@@ -18,10 +18,22 @@ export default defineConfig({
       },
       load(id) {
         if (id !== '\0' + moduleId) return;
-        return 'export default ' + JSON.stringify(loadMarketData(root));
+        const data = loadMarketData(root);
+        if (
+          mode === 'release' &&
+          (!data.final ||
+            !data.accuracy ||
+            !data.backtests ||
+            Object.values(data.history).some((months) => months.length === 0))
+        ) {
+          throw new Error(
+            'A Pages release requires monthly history, final forecasts, accuracy and backtest predictions.',
+          );
+        }
+        return 'export default ' + JSON.stringify(data);
       },
       configureServer(server) {
-        // Watch the directories so the first Part 3 export can appear during a preview.
+        // A notebook run can create or replace several CSVs in these directories.
         server.watcher.add([...new Set(watched.map((file) => dirname(file)))]);
         server.watcher.on('all', (event, file) => {
           if (['add', 'change', 'unlink'].includes(event) && watched.includes(resolve(file))) {
@@ -59,4 +71,4 @@ export default defineConfig({
     },
     viteSingleFile(),
   ],
-});
+}));

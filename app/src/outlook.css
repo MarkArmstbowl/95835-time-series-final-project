@@ -1,0 +1,247 @@
+.outlook-board {
+  display: grid;
+  grid-template-columns: minmax(0, 2.05fr) minmax(300px, 1fr);
+  grid-template-areas:
+    'chart detail'
+    'calendar calendar';
+  gap: 18px;
+  align-items: start;
+}
+.outlook-chart-panel,
+.outlook-calendar-panel {
+  padding: clamp(18px, 2.1vw, 30px);
+}
+.outlook-chart-panel {
+  grid-area: chart;
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+}
+.outlook-calendar-panel {
+  grid-area: calendar;
+}
+.outlook-detail {
+  grid-area: detail;
+}
+.outlook-panel-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+}
+.outlook-calendar-unit {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 560;
+}
+.outlook-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 17px;
+  margin: 17px 0 10px;
+  font-size: 11px;
+  font-weight: 560;
+  color: var(--muted);
+}
+.outlook-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.outlook-legend .line-key {
+  display: inline-block;
+  width: 18px;
+}
+.outlook-legend .line-key.observed {
+  border-top: 2px solid #486779;
+}
+.outlook-legend .line-key.forecast {
+  border-top: 3px solid #205640;
+}
+.outlook-legend .line-key.previous {
+  border-top: 2px dashed #a26431;
+}
+.outlook-legend .line-key.range {
+  background: #d1e3c1;
+  height: 9px;
+  border: 1px solid #a2bfa0;
+  border-radius: 2px;
+}
+.outlook-svg-frame {
+  width: 100%;
+  margin-block: auto;
+}
+.outlook-svg {
+  width: 100%;
+  display: block;
+  overflow: visible;
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+.outlook-zone-label {
+  font: 640 9px var(--sans);
+  letter-spacing: 0.12em;
+  fill: #556b74;
+}
+.outlook-zone-label.projected {
+  fill: #416440;
+}
+.outlook-tick {
+  font: 11px var(--sans);
+  fill: #506155;
+}
+.outlook-gridline {
+  stroke: #dce4dc;
+  stroke-dasharray: 2 4;
+}
+.outlook-forecast-zone {
+  fill: #f0f5e9;
+}
+.outlook-cutoff {
+  stroke: #8a9e7d;
+  stroke-dasharray: 3 4;
+}
+.outlook-band-fill {
+  fill: #c7ddbc;
+  opacity: 0.78;
+}
+.outlook-line {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.outlook-line.actuals {
+  stroke: #486779;
+  stroke-width: 2;
+}
+.outlook-line.forecast {
+  stroke: #205640;
+  stroke-width: 3;
+}
+.outlook-line.handover {
+  stroke: #205640;
+  stroke-width: 1.5;
+  stroke-dasharray: 2 3;
+}
+.outlook-line.baseline {
+  stroke: #a26431;
+  stroke-width: 1.7;
+  stroke-dasharray: 4 4;
+}
+.outlook-crosshair {
+  stroke: #6b8763;
+  stroke-width: 1;
+  stroke-dasharray: 2 3;
+  pointer-events: none;
+}
+.outlook-focus-dot {
+  fill: #244d3e;
+  stroke: var(--paper);
+  stroke-width: 2;
+  pointer-events: none;
+}
+.outlook-readout {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  align-items: baseline;
+  margin: 2px 0 12px;
+  color: var(--muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.outlook-readout strong,
+.outlook-readout b {
+  color: var(--ink);
+  font-weight: 650;
+}
+.outlook-readout strong {
+  font-size: 13px;
+}
+.outlook-overlap {
+  font-size: 11px;
+  color: #76532e;
+  margin-bottom: 10px;
+}
+.outlook-values {
+  margin-top: auto;
+}
+.outlook-values .table-scroll {
+  max-height: 287px;
+}
+.outlook-values thead th {
+  position: sticky;
+  top: 0;
+  background: var(--paper);
+}
+.outlook-values td,
+.outlook-values th {
+  white-space: nowrap;
+}
+.outlook-board .calendar {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+.outlook-board .calendar .tile {
+  min-height: 88px;
+}
+.outlook-rate-change {
+  font-size: 10px;
+  font-weight: 570;
+  color: var(--muted);
+}
+.outlook-board .tile[aria-pressed='true'] .outlook-rate-change {
+  color: #e4eadc;
+}
+.outlook-board .month-buttons button {
+  width: 32px;
+  height: 32px;
+}
+@media (min-width: 761px) and (max-width: 970px) {
+  .outlook-board {
+    grid-template-columns: minmax(0, 1.6fr) minmax(256px, 1fr);
+    gap: 12px;
+  }
+}
+@media (max-width: 760px) {
+  .outlook-board {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'chart' 'calendar' 'detail';
+    gap: 12px;
+  }
+  .outlook-board .calendar {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .outlook-board .calendar .tile {
+    min-height: 79px;
+  }
+  .outlook-svg {
+    touch-action: auto;
+  }
+  .outlook-tick {
+    font-size: 10px;
+  }
+}
+@media (max-width: 470px) {
+  .outlook-board .calendar {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .outlook-chart-panel,
+  .outlook-calendar-panel {
+    padding: 16px;
+  }
+  .outlook-panel-heading h2 {
+    font-size: 29px;
+  }
+  .outlook-panel-heading .switch button {
+    min-height: 31px;
+  }
+  .outlook-legend {
+    column-gap: 10px;
+    font-size: 10px;
+  }
+  .outlook-readout {
+    gap: 3px 10px;
+  }
+}

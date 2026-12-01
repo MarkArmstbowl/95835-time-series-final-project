@@ -17,6 +17,23 @@ export interface Month {
   adr: Estimate;
   band: Band;
 }
+export interface HistoryPoint {
+  month: string;
+  occupancy: number;
+  adr: number;
+}
+export interface BacktestPoint {
+  month: string;
+  value: number;
+  actual: number;
+  baseline: number;
+  lower: number;
+  upper: number;
+}
+export interface BacktestFold {
+  origin: string;
+  points: BacktestPoint[];
+}
 export interface Score {
   mae: number;
   baseline: number;
@@ -30,5 +47,7 @@ export interface MarketData {
   origin: string;
   final: boolean;
   markets: Record<Region, Month[]>;
+  history: Record<Region, HistoryPoint[]>;
+  backtests: Record<Region, Record<Metric, BacktestFold[]>> | null;
   accuracy: Record<Region, Record<Metric, Score>> | null;
 }
