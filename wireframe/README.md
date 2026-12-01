@@ -1,9 +1,7 @@
-# Interface prototype
+# Wireframes and design references
 
-The current [PeakPlan Figma prototype](https://pleat-star-72791443.figma.site/) shows the monthly outlook, forecast-accuracy view, a what-if calculation, and forecast-related questions. Its forecast and accuracy numbers are currently samples.
+The [original Figma prototype](https://pleat-star-72791443.figma.site/) uses sample figures to illustrate the workflow for a hotel revenue manager. The user selects a market and month, reviews the outlook and accuracy, and explores a pricing scenario or a forecast question.
 
-Store interface exports, screenshots selected for the submission, and user-flow diagrams in this folder. Future application source code belongs in `app/`.
+The [Part 3 Outlook study](part3_outlook.html) explores a chart that joins recent observations to the 12-month forecast. Its historical chart labels are shifted forward by two years. The underlying observed period is January 2024 through September 2026, followed by the October 2026 through September 2027 forecast. Its charts load Chart.js from a CDN.
 
-The interface and model outputs should use the same geographic segment, data cutoff, dates, and units. Replace sample numbers and explanations with the final forecasts and evaluation results when available.
-
-For integration previews, pick one model and training window for each region and metric from [candidate_forecasts.csv](../outputs/forecasts/candidate_forecasts.csv). After evaluation, use `outputs/forecasts/final_forecasts.csv` for the outlook and `outputs/evaluation/app_accuracy.csv` for the accuracy view. Display occupancy fractions as percentages, ADR as USD, and absolute occupancy errors in percentage points. The [Part 3 handoff](../docs/modeling_handoff.md) describes the planned export fields and available context for the calendar and what-if page.
+The [web application](../app/README.md) adapts the continuous history and forecast chart and the historical cutoff comparison using dated CSV rows. The forecast calendar retains a separate month detail view. The [forecast report](../docs/forecast_results.md) explains which model supplies each figure.
